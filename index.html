@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CafeBoardGame • Family Org Tasking + Evaluation + Payroll</title>
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#0b1b2b;--muted:#64748b;--brand:#2563eb;--ok:#16a34a;--warn:#f59e0b;--danger:#ef4444;--line:#e6eefb;}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Noto Sans Thai",system-ui,-apple-system;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1180px;margin:18px auto;padding:12px}
+header{display:flex;gap:12px;align-items:center}
+.logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--brand),#60a5fa);display:grid;place-items:center;color:#fff;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 10px 24px rgba(16,24,40,.05)}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:12px;margin-top:12px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fbfdff}
+textarea{min-height:96px}
+button{padding:8px 10px;border-radius:8px;border:0;background:var(--brand);color:#fff;cursor:pointer}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef6ff;border:1px solid var(--line);font-size:12px}
+.log{max-height:280px;overflow:auto;padding:8px;border-radius:8px;border:1px dashed var(--line);background:#fbfdff}
+.task{border:1px solid var(--line);padding:8px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff)}
+.ok{color:var(--ok);font-weight:700}
+.danger{color:var(--danger);font-weight:700}
+.warn{color:var(--warn);font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #eef3ff;text-align:left;font-size:14px}
+.ibox{border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px;margin-bottom:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:640px){.kpi{grid-template-columns:1fr}}
+.right{display:flex;justify-content:space-between;align-items:center}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef6ff;border:1px solid var(--line);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="logo">CB</div>
+<div>
+<div style="font-weight:800">CafeBoardGame • ระบบสั่งงาน (Wi-Fi gated) + ประเมิน + เงินเดือน</div>
+<div class="muted small">เดโมไฟล์เดียว: เครือข่ายที่อนุญาต → ล็อกอินรหัสพนักงาน → หน้าที่วันนี้ → เช็คอิน/เอาท์ → ส่งสรุปไปหัวหน้า → ประเมิน → สลิปเงินเดือนรายเดือน</div>
+</div>
+</header>
+<div class="grid">
+<div class="card">
+<h3>เข้าสู่ระบบ (Employee ID)</h3>
+<div class="muted small">อนุญาตเฉพาะอยู่ในเครือข่ายร้าน (จำลองตรวจ Local token / Public IP)</div>
+<div class="hr"></div>
+<label>Local token URL (ต้องเปิดได้เฉพาะในเครือข่ายสาขา)</label>
+<input id="localTokenUrl" placeholder="เช่น http://192.168.50.10:8080/ping หรือ http://intranet.local/token"/>
+<label style="margin-top:8px">รายการ Public IP / CIDR ที่อนุญาต (คั่นด้วย ,)</label>
+<input id="allowedPublic" placeholder="เช่น 203.0.113.0/24,198.51.100.14"/>
+<div class="hr"></div>
+<label>รหัสพนักงาน</label>
+<select id="empSelect"></select>
+<label style="margin-top:8px">รหัสผ่าน</label>
+<input id="empPw" type="password" placeholder="เดโม: 1111 / 2222 / 3333 / MGR"/>
+<div class="row" style="margin-top:8px">
+<button id="btnLogin">ตรวจเครือข่าย & ล็อกอิน</button>
+<button id="btnNetTest" class="btn-ghost">ทดสอบเครือข่าย</button>
+</div>
+<div id="netMsg" style="margin-top:10px"></div>
+<div class="hr"></div>
+<div class="muted small">ผลการตรวจ</div>
+<div style="margin-top:8px">
+<div class="row"><span class="pill">Local token</span><span id="localInfo" class="muted small">ยังไม่ได้ทดสอบ</span></div>
+<div class="row" style="margin-top:6px"><span class="pill">Public IP</span><span id="pubInfo" class="muted small">ยังไม่ได้ทดสอบ</span></div>
+<div class="row" style="margin-top:6px"><span class="pill">Geo (ออปชัน)</span><span id="geoInfo" class="muted small">ยังไม่ได้ทดสอบ</span></div>
+</div>
+<div class="hr"></div>
+<div class="row">
+<button id="btnSeed" class="btn-ghost">เติมข้อมูลตัวอย่าง</button>
+<button id="btnClear" class="btn-ghost">ล้างข้อมูล (local)</button>
+</div>
+<div class="muted small" style="margin-top:8px">* ใช้งานจริงควรตรวจเครือข่าย/สิทธิ์บนเซิร์ฟเวอร์</div>
+</div>
+<div>
+<div class="card" id="empDash" style="display:none">
+<div class="right">
+<div>
+<div style="font-weight:800" id="empWho">พนักงาน</div>
+<div class="muted small" id="empRole">ตำแหน่ง</div>
+<div class="muted small" id="todayStr"></div>
+</div>
+<div class="row">
+<div id="netBadge" class="muted small"></div>
+<button id="btnSignOut" class="btn-ghost">ออกจากระบบ</button>
+</div>
+</div>
+<div class="hr"></div>
+<div class="row">
+<button id="btnCheckIn">Check-in</button>
+<button id="btnCheckOut" class="btn-ghost">Check-out & ส่งสรุป</button>
+<div class="muted small">สถานะ: <span id="shiftStatus">ยังไม่ Check-in</span></div>
+</div>
+<div class="hr"></div>
+<h4>หน้าที่/เป้าหมายวันนี้</h4>
+<div id="taskList" style="display:grid;gap:8px"></div>
+<div class="hr"></div>
+<h4>บันทึกงานที่ทำแล้ว</h4>
+<div id="doneLog" class="log"></div>
+<div class="hr"></div>
+<h4>สรุปผลวันนี้</h4>
+<div id="summaryBox" class="muted small">จะสร้างอัตโนมัติเมื่อ Check-out</div>
+<div class="hr"></div>
+<h4>ผลประเมินจากหัวหน้า (Feedback)</h4>
+<div id="fbInbox" class="log" style="max-height:220px"></div>
+<div class="hr"></div>
+<h4>สลิปเงินเดือนของฉัน</h4>
+<div class="row">
+<input id="empPayMonth" type="month"/>
+<button id="btnEmpPay" class="btn-ghost">ดูสรุป</button>
+</div>
+<div id="empPayrollBox"></div>
+</div>
+<div class="card" id="mgrDash" style="display:none">
+<div class="right">
+<div>
+<div style="font-weight:800">หัวหน้า / ผู้จัดการ</div>
+<div id="mgrWho" class="muted small"></div>
+</div>
+<div class="row">
+<button id="btnSignOut2" class="btn-ghost">ออกจากระบบ</button>
+</div>
+</div>
+<div class="hr"></div>
+<h4>รายงานพนักงาน</h4>
+<div id="mgrReport" class="log"></div>
+<div class="hr"></div>
+<h4>สรุป Payroll พนักงาน</h4>
+<div id="mgrPayroll" class="log"></div>
+</div>
+</div>
+</div>
+<script>
+let employees = [],manager={id:'MGR',name:'หัวหน้า',role:'Manager'};
+let shifts = {},tasks=[],feedbacks={}; 
+
+function seedDemo(){
+employees=[
+{id:'1111',name:'อร',role:'Barista'},
+{id:'2222',name:'บี',role:'Cook'},
+{id:'3333',name:'คิม',role:'Waiter'}
+];
+tasks=[
+{emp:'1111',task:'ชงกาแฟ',done:false},
+{emp:'2222',task:'เตรียมอาหาร',done:false},
+{emp:'3333',task:'เสิร์ฟลูกค้า',done:false}
+];
+localStorage.setItem('employees',JSON.stringify(employees));
+localStorage.setItem('tasks',JSON.stringify(tasks));
+alert('เติมข้อมูลตัวอย่างแล้ว');
+populateUsers();
+}
+
+function clearData(){localStorage.clear();alert('ล้างข้อมูลเรียบร้อย');populateUsers();location.reload();}
+
+function populateUsers(){
+let sel=document.getElementById('empSelect');sel.innerHTML='';
+let emps=JSON.parse(localStorage.getItem('employees')||'[]');
+emps.forEach(e=>{let opt=document.createElement('option');opt.value=e.id;opt.textContent=e.name+' ('+e.role+')';sel.appendChild(opt)});
+}
+
+function testNetwork(){
+document.getElementById('localInfo').textContent='OK (Demo)';
+document.getElementById('pubInfo').textContent='203.0.113.5 (Demo)';
+document.getElementById('geoInfo').textContent='Bangkok, Thailand';
+document.getElementById('netMsg').textContent='ผ่านเครือข่ายเดโม';
+}
+
+function renderEmployee(emp){
+document.getElementById('empDash').style.display='block';
+document.getElementById('mgrDash').style.display='none';
+document.getElementById('empWho').textContent=emp.name;
+document.getElementById('empRole').textContent=emp.role;
+document.getElementById('todayStr').textContent=new Date().toLocaleDateString();
+let tlist=document.getElementById('taskList');tlist.innerHTML='';
+tasks.filter(t=>t.emp===emp.id).forEach(t=>{
+let div=document.createElement('div');div.className='task';
+let chk=document.createElement('input');chk.type='checkbox';chk.checked=t.done;
+chk.onchange=()=>{t.done=chk.checked;localStorage.setItem('tasks',JSON.stringify(tasks));updateDoneLog(emp.id)};
+div.appendChild(chk);div.appendChild(document.createTextNode(' '+t.task));
+tlist.appendChild(div)
+});
+updateDoneLog(emp.id);
+}
+
+function updateDoneLog(empId){
+let log=document.getElementById('doneLog');log.innerHTML='';
+tasks.filter(t=>t.emp===empId && t.done).forEach(t=>{let div=document.createElement('div');div.textContent=t.task;log.appendChild(div)});
+}
+
+function renderManager(){
+document.getElementById('mgrDash').style.display='block';
+document.getElementById('empDash').style.display='none';
+document.getElementById('mgrWho').textContent=manager.name;
+let rpt=document.getElementById('mgrReport');rpt.innerHTML='';
+tasks.forEach(t=>{let div=document.createElement('div');div.textContent=t.emp+' : '+t.task+' ['+(t.done?'Done':'Pending')+']';rpt.appendChild(div)});
+let pay=document.getElementById('mgrPayroll');pay.innerHTML='';
+employees.forEach(e=>{
+let doneCount=tasks.filter(t=>t.emp===e.id && t.done).length;
+let total=doneCount*300; // demo 300/unit
+let div=document.createElement('div');div.textContent=e.name+' : '+total+' บาท';pay.appendChild(div);
+})
+}
+
+function calcPayroll(empId,month){
+let doneCount=tasks.filter(t=>t.emp===empId && t.done).length;
+return {month:month,amount:doneCount*300};
+}
+
+document.getElementById('btnSeed').onclick=seedDemo;
+document.getElementById('btnClear').onclick=clearData;
+document.getElementById('btnNetTest').onclick=testNetwork;
+
+document.getElementById('btnLogin').onclick=()=>{
+let empId=document.getElementById('empSelect').value;
+let pw=document.getElementById('empPw').value;
+if(empId===manager.id && pw==='MGR'){renderManager();return;}
+let emps=JSON.parse(localStorage.getItem('employees')||'[]');
+let emp=emps.find(e=>e.id===empId);
+if(emp && (pw==='1111' || pw==='2222' || pw==='3333')){renderEmployee(emp);}else{alert('รหัสไม่ถูกต้อง');}
+};
+
+document.getElementById('btnSignOut').onclick=document.getElementById('btnSignOut2').onclick=()=>{location.reload();};
+
+document.getElementById('btnCheckIn').onclick=()=>{
+let empId=document.getElementById('empSelect').value;
+shifts[empId]={in:new Date(),out:null};
+document.getElementById('shiftStatus').textContent='Check-in เวลา '+shifts[empId].in.toLocaleTimeString();
+};
+
+document.getElementById('btnCheckOut').onclick=()=>{
+let empId=document.getElementById('empSelect').value;
+if(!shifts[empId]){alert('ยังไม่ได้ Check-in');return;}
+shifts[empId].out=new Date();
+document.getElementById('shiftStatus').textContent='Check-out เวลา '+shifts[empId].out.toLocaleTimeString();
+document.getElementById('summaryBox').textContent='วันนี้คุณทำงาน '+tasks.filter(t=>t.emp===empId && t.done).length+' งานสำเร็จ';
+};
+
+document.getElementById('btnEmpPay').onclick=()=>{
+let empId=document.getElementById('empSelect').value;
+let month=document.getElementById('empPayMonth').value;
+let pay=calcPayroll(empId,month);
+document.getElementById('empPayrollBox').textContent='เดือน '+month+' คุณได้รับเงิน '+pay.amount+' บาท';
+};
+
+populateUsers();
+</script>
+</body>
+</html>
